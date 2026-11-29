@@ -1,0 +1,14 @@
+[
+  { "type": "mcq", "text": "Gugus fungsi aldehida adalah ...", "options": ["–OH", "–CHO", "–CO–", "–COOH"], "answer": 1 },
+  { "type": "mcq", "text": "Gugus fungsi keton adalah ...", "options": ["–OH", "–CHO", "–CO–", "–COOH"], "answer": 2 },
+  { "type": "mcq", "text": "Rumus umum alkanon (keton) adalah ...", "options": ["CnH2nO", "CnH2n+2", "CnH2n+2O", "CnH2nO2"], "answer": 0 },
+  { "type": "mcq", "text": "Nama IUPAC dari CH3COCH3 adalah ...", "options": ["Propanal", "Propanon", "Etanol", "Propanol"], "answer": 1 },
+  { "type": "mcq", "text": "Nama lain propanon adalah ...", "options": ["Aseton", "Etanol", "Formalin", "Metanol"], "answer": 0 },
+  { "type": "mcq", "text": "Formalin adalah larutan senyawa ...", "options": ["Metanal", "Etanal", "Propanon", "Metanol"], "answer": 0 },
+  { "type": "mcq", "text": "Oksidasi ringan alkohol primer menghasilkan ...", "options": ["Aldehida", "Keton", "Eter", "Alkana"], "answer": 0 },
+  { "type": "mcq", "text": "Oksidasi alkohol sekunder menghasilkan ...", "options": ["Aldehida", "Keton", "Asam karboksilat", "Eter"], "answer": 1 },
+  { "type": "mcq", "text": "Cermin perak pada uji Tollens terbentuk jika sampel mengandung ...", "options": ["Keton", "Aldehida", "Eter", "Alkana"], "answer": 1 },
+  { "type": "mcq", "text": "Rumus struktur etanal adalah ...", "options": ["CH3CHO", "CH3COCH3", "CH3OH", "HCOOH"], "answer": 0 },
+  { "type": "mcq", "text": "Isomer fungsi dari propanal adalah ...", "options": ["Propanon", "Propanol", "Asam propanoat", "Etil metil eter"], "answer": 0 },
+  { "type": "mcq", "text": "Titik didih aldehida/keton lebih rendah dari alkohol sejenis karena ...", "options": ["Tidak ada ikatan hidrogen antarmolekul", "Massa molekul lebih besar", "Bersifat ionik", "Ada ikatan logam"], "answer": 0 }
+]

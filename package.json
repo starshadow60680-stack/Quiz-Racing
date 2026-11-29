@@ -1,0 +1,12 @@
+{
+  "name": "quiz-racing",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/simulate.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
