@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — Quiz Racing</title><link rel="stylesheet" href="/style.css"></head>
+<body class="admin">
+<header class="top">
+  <h1>QUIZ<em>RACING</em></h1>
+  <span id="st" class="badge">…</span>
+  <span id="info" class="mu"></span>
+  <div class="ctl">
+    <button id="b-start" class="cy">▶ START</button><button id="b-pause" class="amb">⏸ PAUSE</button><button id="b-resume">⏯ LANJUTKAN</button>
+    <button id="b-reset" class="gh">Reset progres</button><button id="b-clear" class="gh">Ruang baru</button><button id="tg" class="gh">Gabung &amp; Soal</button>
+  </div>
+</header>
+<p id="msg" class="bad-t"></p>
+<div class="wrap">
+  <main id="race">
+    <nav id="tabs" class="tabs" hidden><button data-t="trk" class="on">Lintasan</button><button data-t="lb">Papan peringkat akhir</button></nav>
+    <section id="rc" class="card rc"><div id="pl" class="board"></div></section>
+    <section id="lbc" class="card lbc" hidden><h2>🏁 Papan Peringkat Akhir</h2><p class="mu">Urut: jawaban benar terbanyak, lalu waktu FINISH tercepat</p><div id="lb"></div></section>
+  </main>
+  <aside id="setup">
+    <section class="card c"><h3>Gabung</h3><div id="qr" class="qr"></div><input id="link" readonly><button id="cp" class="gh wide">Salin link</button></section>
+    <section class="card"><h3>Soal <span id="qn" class="mu"></span></h3>
+      <textarea id="qj" rows="6" placeholder='[{"type":"mcq","text":"…","options":["A","B","C","D"],"answer":0}]'></textarea>
+      <button id="b-q" class="gh wide">Muat soal</button></section>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/common.js"></script>
+<script src="/track.js"></script>
+<script>
+const key = new URLSearchParams(location.search).get('key') || '';
+const ST = { lobby: 'LOBI', countdown: 'HITUNG MUNDUR', running: 'BERJALAN', paused: 'DIJEDA', finished: 'SELESAI' };
+let S = null, lastUrl = '', lastSt = '', tab = 'trk';
+const run = (a, b) => post('/api/admin/' + a + '?key=' + encodeURIComponent(key), b).then(() => ($('#msg').textContent = '')).catch(e => ($('#msg').textContent = e.message));
+$('#b-start').onclick = () => run('start');
+$('#b-pause').onclick = () => run('pause');
+$('#b-resume').onclick = () => run('resume');
+$('#b-reset').onclick = () => confirm('Reset progres semua peserta dan kembali ke lobi?') && run('reset');
+$('#b-clear').onclick = () => confirm('Hapus semua peserta dan mulai ruang baru?') && run('reset', { clearPlayers: true });
+$('#b-q').onclick = () => { try { const j = JSON.parse($('#qj').value); run('questions', { questions: Array.isArray(j) ? j : j.questions }); } catch { $('#msg').textContent = 'JSON tidak valid'; } };
+$('#cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('#link').value);
+$('#tg').onclick = () => document.body.classList.toggle('sb');
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; showTab(); } };
+function showTab() {
+  const lb = tab === 'lb' && !!S && !!S.board;
+  $('#rc').hidden = lb; $('#lbc').hidden = !lb;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === (lb ? 'lb' : 'trk')));
+}
+Race.mount($('#pl'));
+connect('/api/events?key=' + encodeURIComponent(key), d => { S = d; render(); }, ok => { if (!ok) $('#msg').textContent = 'Terputus dari server / kunci admin salah'; });
+
+function render() {
+  const n = S.players.length;
+  document.body.dataset.s = S.status;
+  $('#st').textContent = ST[S.status]; $('#st').dataset.s = S.status;
+  if (S.status !== lastSt) { // panel QR/soal terbuka di lobi, tertutup saat balapan; saat selesai langsung tampilkan papan akhir
+    document.body.classList.toggle('sb', S.status === 'lobby');
+    if (S.status === 'finished') tab = 'lb'; else if (S.status !== 'finished') tab = 'trk';
+    lastSt = S.status;
+  }
+  $('#b-start').disabled = !(S.status === 'lobby' && n && S.questions);
+  $('#b-pause').disabled = S.status !== 'running';
+  $('#b-resume').disabled = S.status !== 'paused';
+  $('#b-q').disabled = S.status !== 'lobby';
+  $('#qn').textContent = S.questions + ' dimuat'; $('#info').textContent = n + ' peserta · ' + S.questions + ' soal';
+  const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  const url = (local && S.urls[0] ? S.urls[0] : location.origin) + '/';
+  if (url !== lastUrl) {
+    lastUrl = url; $('#link').value = url; $('#qr').innerHTML = '';
+    if (window.QRCode) new QRCode($('#qr'), { text: url, width: 176, height: 176 }); else $('#qr').textContent = 'QR butuh internet — pakai link';
+  }
+  $('#tabs').hidden = !S.board;
+  if (S.board) $('#lb').innerHTML = boardHTML(S.board);
+  showTab();
+  Race.update(S); // lintasan + semua data peserta (hanya admin yang menerima data ini)
+}
+</script></body></html>

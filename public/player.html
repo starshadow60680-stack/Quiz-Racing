@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Quiz Racing</title><link rel="stylesheet" href="/style.css"></head>
+<body class="player"><main id="app"></main><div id="net" class="net" hidden>Menyambung ulang…</div>
+<script src="/common.js"></script>
+<script>
+let me = JSON.parse(localStorage.qr_me || 'null'), S = null, T = 0, av = null, picked = null, es = null;
+const app = $('#app');
+const mine = () => (picked && S && picked.qi === S.qi ? picked.i : null);
+
+function start() {
+  es = connect('/api/events?pid=' + me.pid, d => {
+    if (d.unknown) { es.close(); localStorage.removeItem('qr_me'); me = null; S = null; return render(); }
+    S = d; T = performance.now(); render();
+  }, ok => ($('#net').hidden = ok));
+}
+
+function joinView() {
+  app.innerHTML = `<h1>QUIZ<em>RACING</em></h1><div class="card"><label class="mu">Namamu</label><input id="nm" maxlength="20" autocomplete="off" placeholder="Tulis nama"><label class="mu">Pilih avatar</label><div class="avs">${Object.entries(AV).map(([k, [e, n]]) => `<button class="av${av === k ? ' sel' : ''}" data-av="${k}"><span>${e}</span>${n}</button>`).join('')}</div><p id="err" class="bad-t"></p><button id="go" class="cy wide">GABUNG</button></div>`;
+}
+
+function render() {
+  if (!me) return joinView();
+  if (!S) { app.innerHTML = '<p class="mu c">Menyambung…</p>'; return; }
+  const em = (AV[S.avatar] || ['🙂'])[0];
+  let h = `<div class="chip"><span>${em}</span>${esc(S.name)}</div>`;
+  if (S.status === 'lobby') h += `<div class="card c"><div class="huge">${em}</div><h2>Kamu sudah masuk!</h2><p class="mu">Menunggu admin menekan START…</p></div>`;
+  else if (S.status === 'countdown') h += `<div class="card c"><p class="mu">Bersiap…</p><div class="huge cd" id="cd">5</div></div>`;
+  else if (S.done && S.board) { const r = S.board.find(x => x.me); h += `<div class="card lbc"><h2>🏁 Papan Peringkat</h2><p class="mu">${r ? `Kamu peringkat <b>#${r.rank}</b> · benar ${r.correct} dari ${S.total}<br>` : ''}Urut: benar terbanyak, lalu FINISH tercepat</p>${boardHTML(S.board)}</div>`; }
+  else if (S.done) h += `<div class="card c"><div class="huge">🏁</div><h2>Selesai!</h2><p>Benar <b>${S.score}</b> dari ${S.total}</p><p class="mu">${S.status === 'finished' ? 'Permainan berakhir.' : 'Menunggu peserta lain…'}</p></div>`;
+  else if (S.phase === 'fb') {
+    const f = S.fb, q = S.q;
+    h += `<div class="card c ${f.correct ? 'ok' : 'bad'}"><div class="huge">${f.correct ? 'BENAR ✓' : 'SALAH ✗'}</div>${f.timeout ? '<p>Waktu habis</p>' : ''}${f.correct ? '' : `<p class="mu">Jawaban benar:</p><div class="ans">${esc(q.options ? q.options[f.answer] : f.answer)}</div>`}</div><p class="qt mu">${esc(q.text)}</p>`;
+  } else {
+    const q = S.q, m = mine(), lock = m !== null || S.status !== 'running';
+    h += `<div class="hud"><span>SOAL ${S.qi + 1}/${S.total}</span><b class="tm" id="tm"></b></div><div class="bar"><i id="bar"></i></div><h2 class="qt">${esc(q.text)}</h2>`;
+    h += q.type === 'mcq'
+      ? '<div class="opts">' + q.options.map((o, i) => `<button class="opt${m === i ? ' sel' : ''}" data-i="${i}"${lock ? ' disabled' : ''}><b>${'ABCDEFGH'[i]}</b><span>${esc(o)}</span></button>`).join('') + '</div>'
+      : '<p class="mu">Tipe soal ini belum didukung.</p>';
+  }
+  if (S.status === 'paused') h += '<div class="pause"><b>⏸ DIJEDA</b><span>Timer berhenti. Tunggu admin melanjutkan.</span></div>';
+  app.innerHTML = h; tickUI();
+}
+
+function tickUI() { // hanya timer lokal; angka resmi tetap dari server
+  if (!S) return;
+  const el = performance.now() - T;
+  const cd = $('#cd'); if (cd) cd.textContent = Math.ceil(Math.max(0, S.countdownMs - el) / 1000) || 'GO!';
+  const tm = $('#tm');
+  if (tm) {
+    const r = Math.max(0, S.remainingMs - (S.status === 'running' ? el : 0));
+    tm.textContent = Math.ceil(r / 1000); tm.classList.toggle('low', r < 3000);
+    $('#bar').style.width = (r / S.q.limit * 100) + '%';
+  }
+}
+setInterval(tickUI, 100);
+
+app.onclick = async e => {
+  const a = e.target.closest('.av');
+  if (a) { av = a.dataset.av; document.querySelectorAll('.av').forEach(x => x.classList.toggle('sel', x === a)); return; }
+  if (e.target.closest('#go')) {
+    const name = $('#nm').value.trim();
+    if (!name || !av) { $('#err').textContent = 'Isi nama dan pilih avatar'; return; }
+    try { const r = await post('/api/join', { name, avatar: av }); me = { pid: r.pid }; localStorage.qr_me = JSON.stringify(me); render(); start(); }
+    catch (x) { $('#err').textContent = x.message; }
+    return;
+  }
+  const b = e.target.closest('.opt');
+  if (!b || !S || S.status !== 'running' || S.phase !== 'q' || mine() !== null) return;
+  picked = { qi: S.qi, i: +b.dataset.i }; render(); // kunci pilihan seketika; keputusan benar/salah dari server
+  post('/api/answer', { pid: me.pid, qi: picked.qi, picked: picked.i }).catch(() => {});
+};
+
+render(); if (me) start();
+</script></body></html>
